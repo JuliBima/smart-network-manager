@@ -1,0 +1,97 @@
+{
+  "name": "smart-network-manager",
+  "version": "1.0.0",
+  "description": "BRI WiFi Automation – automatic network switching for macOS",
+  "main": "dist/main/src/main/index.js",
+  "homepage": "./",
+  "author": "BRI Digital",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"npm run dev:main\" \"npm run dev:renderer\"",
+    "dev:main": "tsc -p tsconfig.main.json --watch",
+    "dev:renderer": "vite",
+    "build": "npm run build:main && npm run build:renderer && npm run build:popover && npm run build:native",
+    "build:main": "tsc -p tsconfig.main.json",
+    "build:renderer": "vite build",
+    "build:popover": "BUILD_TARGET=popover vite build",
+    "build:native": "cd native/wifi-helper && swiftc -o ../../bin/snm-wifi-helper main.swift wifi.swift",
+    "build:cli": "chmod +x cli/git-wrapper/snm-git && mkdir -p bin && cp cli/git-wrapper/snm-git bin/snm-git",
+    "electron": "electron .",
+    "electron:dev": "NODE_ENV=development electron .",
+    "test": "jest --testPathPattern=tests/ --forceExit",
+    "test:mock": "jest --testPathPattern=tests/mock --forceExit",
+    "lint": "eslint src --ext .ts,.tsx",
+    "package": "electron-builder --mac"
+  },
+  "dependencies": {
+    "better-sqlite3": "^9.4.3",
+    "electron-store": "^8.1.0",
+    "express": "^4.18.3",
+    "http-proxy": "^1.18.1",
+    "node-notifier": "^10.0.1",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.8",
+    "@types/express": "^4.17.21",
+    "@types/http-proxy": "^1.17.14",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^20.12.7",
+    "@types/react": "^18.3.1",
+    "@types/react-dom": "^18.3.0",
+    "@types/uuid": "^9.0.8",
+    "@vitejs/plugin-react": "^4.2.1",
+    "autoprefixer": "^10.4.19",
+    "concurrently": "^8.2.2",
+    "electron": "^30.0.0",
+    "electron-builder": "^26.18.0",
+    "jest": "^29.7.0",
+    "postcss": "^8.4.38",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwindcss": "^3.4.3",
+    "ts-jest": "^29.1.2",
+    "typescript": "^5.4.5",
+    "vite": "^5.2.10",
+    "vite-plugin-electron": "^0.28.4"
+  },
+  "build": {
+    "appId": "com.bri.smart-network-manager",
+    "productName": "Smart Network Manager",
+    "electronDist": "node_modules/electron/dist",
+    "electronVersion": "30.5.1",
+    "directories": {
+      "output": "release"
+    },
+    "mac": {
+      "category": "public.app-category.utilities",
+      "target": [
+        { "target": "dir" }
+      ],
+      "entitlements": "resources/entitlements.mac.plist",
+      "entitlementsInherit": "resources/entitlements.mac.plist",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "identity": null
+    },
+    "extraResources": [
+      {
+        "from": "bin/snm-wifi-helper",
+        "to": "bin/snm-wifi-helper"
+      },
+      {
+        "from": "bin/snm-git",
+        "to": "bin/snm-git"
+      }
+    ],
+    "files": [
+      "dist/main/**/*",
+      "dist/renderer/**/*",
+      "dist/popover/**/*",
+      "resources/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "asar": true
+  }
+}

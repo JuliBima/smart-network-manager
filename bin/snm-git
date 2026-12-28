@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# snm-git – Smart Network Manager Git wrapper
+# Ensures the correct WiFi network is active before running git commands.
+#
+# Install: add to ~/.zshrc:
+#   alias git='/path/to/snm-git'
+# Or add the bin/ directory to your PATH before /usr/bin.
+
+set -euo pipefail
+
+REAL_GIT="$(which -a git | tail -1)"
+SNM_HELPER="${SNM_HELPER_PATH:-/Applications/Smart Network Manager.app/Contents/Resources/bin/snm-wifi-helper}"
+SNM_SOCKET="${SNM_SOCKET_PATH:-$HOME/.snm/engine.sock}"
+DEFAULT_SSID="${SNM_DEFAULT_SSID:-BRI-Digital}"
+DEV_SSID="${SNM_DEV_SSID:-BRI-Digital-Development}"
+
+# If helper is not available, just run git normally (fail-safe)
+if [[ ! -x "$SNM_HELPER" ]]; then
+  exec "$REAL_GIT" "$@"
+fi
+
+# Determine the git remote URL for this invocation
+get_remote_url() {
+  local cmd="${1:-}"
+  case "$cmd" in
+    push|pull|fetch|clone)
+      "$REAL_GIT" remote get-url origin 2>/dev/null || echo ""
+      ;;
+    *)
+      echo ""
+      ;;
+  esac
+}
+
+# Always use default network for git operations
+ensure_default_network() {
+  local current
+  current="$("$SNM_HELPER" current 2>/dev/null || echo "DISCONNECTED")"
+
+  if [[ "$current" == "$DEFAULT_SSID" ]]; then
+    return 0
+  fi
+
+  echo "[snm-git] Switching to $DEFAULT_SSID for Git..." >&2
+
+  if "$SNM_HELPER" switch "$DEFAULT_SSID" > /dev/null 2>&1; then
+    if "$SNM_HELPER" wait "$DEFAULT_SSID" 15 > /dev/null 2>&1; then
+      echo "[snm-git] Connected to $DEFAULT_SSID" >&2
+      return 0
+    else
+      echo "[snm-git] Warning: Could not connect to $DEFAULT_SSID (timeout). Proceeding anyway." >&2
+      return 0
+    fi
+  else
+    echo "[snm-git] Warning: Switch failed. Proceeding on current network." >&2
+    return 0
+  fi
+}
+
+GIT_CMD="${1:-}"
+
+# Only switch network for network-touching commands
+case "$GIT_CMD" in
+  push|pull|fetch|clone|remote|ls-remote|submodule)
+    ensure_default_network
+    ;;
+esac
+
+# Run the real git command
+exec "$REAL_GIT" "$@"

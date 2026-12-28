@@ -1,0 +1,10 @@
+node_modules/
+dist/
+release/
+release-swift/
+build-swift/
+bin/snm-wifi-helper
+*.db
+.DS_Store
+*.log
+*.zip
